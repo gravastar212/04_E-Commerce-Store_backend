@@ -5,6 +5,8 @@ from products.models import Product
 from .models import Order, OrderItem
 from .serializers import OrderSerializer
 from django.conf import settings
+from django.views.decorators.csrf import csrf_exempt
+from django.http.response import HttpResponse
 import stripe
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -74,3 +76,26 @@ def create_checkout_session(request):
     order.stripe_session_id = session.id
     order.save()
     return Response({'sessionId': session.id, 'publicKey': settings.STRIPE_PUBLISHABLE_KEY})
+
+@csrf_exempt
+def stripe_webhook(request):
+    payload = request.body
+    sig_header = request.META.get('HTTP_STRIPE_SIGNATURE')
+    endpoint_secret = settings.STRIPE_ENDPOINT_SECRET  # from .env
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, endpoint_secret
+        )
+    except (ValueError, stripe.error.SignatureVerificationError):
+        return HttpResponse(status=400)
+    # Handle the checkout.session.completed event
+    if event['type'] == 'checkout.session.completed':
+        session = event['data']['object']
+        # Fulfill the purchase: mark order as paid
+        try:
+            order = Order.objects.get(stripe_session_id=session['id'])
+            order.paid = True
+            order.save()
+        except Order.DoesNotExist:
+            pass
+    return HttpResponse(status=200)
