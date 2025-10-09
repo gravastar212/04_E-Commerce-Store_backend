@@ -37,3 +37,40 @@ def create_order(request):
     order.save()
     serializer = OrderSerializer(order)
     return Response(serializer.data)
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_checkout_session(request):
+    """
+    Create a Stripe Checkout Session for an order.
+    Expected JSON: {"order_id": 123}
+    """
+    data = request.data
+    order_id = data.get('order_id')
+    try:
+        order = Order.objects.get(id=order_id, user=request.user)
+    except Order.DoesNotExist:
+        return Response({"error": "Order not found."}, status=404)
+
+    if order.paid:
+        return Response({"error": "Order already paid."}, status=400)
+
+    # Build line items for Stripe (one item with total to keep it simple)
+    session = stripe.checkout.Session.create(
+        payment_method_types=['card'],
+        line_items=[{
+            'price_data': {
+                'currency': 'usd',
+                'product_data': {'name': f'Order {order.id}'},
+                'unit_amount': int(order.total_amount * 100),  # amount in cents
+            },
+            'quantity': 1,
+        }],
+        mode='payment',
+        success_url=request.build_absolute_uri('/checkout/success/') + '?session_id={CHECKOUT_SESSION_ID}',
+        cancel_url=request.build_absolute_uri('/checkout/cancelled/'),
+    )
+    # Save Stripe session id on the order to verify later
+    order.stripe_session_id = session.id
+    order.save()
+    return Response({'sessionId': session.id, 'publicKey': settings.STRIPE_PUBLISHABLE_KEY})

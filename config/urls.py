@@ -18,7 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework import routers
 from products.views import ProductViewSet, CategoryViewSet
-from orders.views import create_order
+from orders.views import create_order, create_checkout_session
 
 router = routers.DefaultRouter()
 router.register(r'products', ProductViewSet)
@@ -38,4 +38,5 @@ urlpatterns += [
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/orders/create/', create_order, name='create_order'),
+    path('api/checkout/create-session/', create_checkout_session, name='create_checkout_session'),
 ]
