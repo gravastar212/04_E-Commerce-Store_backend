@@ -7,6 +7,7 @@ from .serializers import OrderSerializer
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 from django.http.response import HttpResponse
+from django.shortcuts import redirect
 import stripe
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -99,3 +100,9 @@ def stripe_webhook(request):
         except Order.DoesNotExist:
             pass
     return HttpResponse(status=200)
+
+def success_view(request):
+    return redirect('/#/checkout-success')
+
+def cancel_view(request):
+    return redirect('/#/checkout-cancel')

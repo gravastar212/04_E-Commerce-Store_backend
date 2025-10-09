@@ -18,8 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework import routers
 from products.views import ProductViewSet, CategoryViewSet
-from orders.views import create_order, create_checkout_session
-from orders.views import stripe_webhook
+from orders.views import create_order, create_checkout_session, stripe_webhook, success_view, cancel_view
 
 router = routers.DefaultRouter()
 router.register(r'products', ProductViewSet)
@@ -41,4 +40,6 @@ urlpatterns += [
     path('api/orders/create/', create_order, name='create_order'),
     path('api/checkout/create-session/', create_checkout_session, name='create_checkout_session'),
     path('stripe/webhook/', stripe_webhook, name='stripe_webhook'),
+    path('checkout/success/', success_view, name='checkout_success'),
+    path('checkout/cancelled/', cancel_view, name='checkout_cancelled'),
 ]
